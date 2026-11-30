@@ -22,24 +22,24 @@ TOKEN_PATTERNS = {"lsd": [r'"LSD",\[\],\{"token":"([^"]+)"'],
 }
 
 def extract_all(html: str) -> dict:
-    tokens = {}
-    for name, patterns in TOKEN_PATTERNS.items():
-        val = ""
-        for p in patterns:
-            m = re.search(p, html)
-            if m:
-                val = m.group(1)
-                break
-        tokens[name] = val
-    return tokens
+	tokens = {}
+	for name, patterns in TOKEN_PATTERNS.items():
+		val = ""
+		for p in patterns:
+			m = re.search(p, html)
+			if m:
+				val = m.group(1)
+				break
+		tokens[name] = val
+	return tokens
 
 def fetch(session, url):
-    try:
-        r = session.get(url, timeout=20)
-    except Exception as e:
-        return None, f"error: {e}"
-    body = re.search(r"<body[^>]*>", r.text)
-    return extract_all(r.text)
+	try:
+		r = session.get(url, timeout=20)
+	except Exception as e:
+		return None, f"error: {e}"
+	body = re.search(r"<body[^>]*>", r.text)
+	return extract_all(r.text)
 
 tempsession = crequests.Session(impersonate="firefox")
 temp = fetch(tempsession, IGURL)
@@ -51,8 +51,8 @@ LSD = temp["lsd"]
 CSRF = temp["csrf"]
 
 COOKIES = {
-    "csrftoken": CSRF,
-    "ig_did": str(uuid.uuid4()).upper(),
+	"csrftoken": CSRF,
+	"ig_did": str(uuid.uuid4()).upper(),
 }
 
 
@@ -60,85 +60,85 @@ DOC_ID_CHALLENGE = "27729863049988601"
 DOC_ID_SEARCH = "29390332890577677"
 
 HEADERS_BASE = {
-    "user-agent": random.choice(user_agents),
-    "x-csrftoken": CSRF,
-    "x-fb-lsd": LSD,
+	"user-agent": random.choice(user_agents),
+	"x-csrftoken": CSRF,
+	"x-fb-lsd": LSD,
 }
 
 BODY_BASE = {
-    "lsd": LSD,
+	"lsd": LSD,
 }
 
 def solve_lox_pow(base_hex, modulus_hex, iterations):
-    b = int(base_hex, 16)
-    n = int(modulus_hex, 16)
-    if not (1 <= iterations <= 3_100_000):
-        raise ValueError(f"Invalid timelock iteration count: {iterations}")
-    if n % 2 == 0:
-        raise ValueError("Modulus is even - invalid challenge")
-    if b >= n:
-        raise ValueError("base >= modulus - invalid challenge")
-    return format(pow(b, 1 << iterations, n), "x")
+	b = int(base_hex, 16)
+	n = int(modulus_hex, 16)
+	if not (1 <= iterations <= 3_100_000):
+		raise ValueError(f"Invalid timelock iteration count: {iterations}")
+	if n % 2 == 0:
+		raise ValueError("Modulus is even - invalid challenge")
+	if b >= n:
+		raise ValueError("base >= modulus - invalid challenge")
+	return format(pow(b, 1 << iterations, n), "x")
 
 def _post(headers, body):
-    r = crequests.post(GRAPHQL_URL, headers=headers, cookies=COOKIES, data=body, impersonate="chrome", timeout=15)
-    r.raise_for_status()
-    return r.json()
+	r = crequests.post(GRAPHQL_URL, headers=headers, cookies=COOKIES, data=body, impersonate="chrome", timeout=15)
+	r.raise_for_status()
+	return r.json()
 
 def _is_rate_limited(data):
-    for err in data.get("errors", []) or []:
-        if err.get("code") == 1675004:
-            return True
-    return False
+	for err in data.get("errors", []) or []:
+		if err.get("code") == 1675004:
+			return True
+	return False
 
 def fetch_challenge(): # ScriptedTimelockChallengeQuery
-    body = dict(BODY_BASE)
-    body["doc_id"] = DOC_ID_CHALLENGE
+	body = dict(BODY_BASE)
+	body["doc_id"] = DOC_ID_CHALLENGE
 
-    headers = dict(HEADERS_BASE)
+	headers = dict(HEADERS_BASE)
 
-    data = _post(headers, body)
-    if _is_rate_limited(data):
-        raise RuntimeError("rate_limited")
-    if "errors" in data:
-        raise RuntimeError(f"Challenge query failed: {data['errors']}")
-    return data["data"]["caa_account_recovery_content"]["lox_pow_challenge"]
+	data = _post(headers, body)
+	if _is_rate_limited(data):
+		raise RuntimeError("rate_limited")
+	if "errors" in data:
+		raise RuntimeError(f"Challenge query failed: {data['errors']}")
+	return data["data"]["caa_account_recovery_content"]["lox_pow_challenge"]
 
 def submit(challenge, solution, search_query): # CAAIGAccountSearchViewQuery
-    params = {
-        "account_recovery_entry_point": None,
-        "event_request_id":             str(uuid.uuid4()),
-        "is_threads":                   False,
-        "lox_pow_mac":                  challenge["mac"],
-        "lox_pow_solution":             solution,
-        "lox_pow_token":                challenge["token"],
-        "next_uri":                     "",
-        "search_query":                 search_query,
-        "waterfall_id":                 str(uuid.uuid4()),
-    }
+	params = {
+		"account_recovery_entry_point": None,
+		"event_request_id": str(uuid.uuid4()),
+		"is_threads": False,
+		"lox_pow_mac": challenge["mac"],
+		"lox_pow_solution": solution,
+		"lox_pow_token": challenge["token"],
+		"next_uri": "",
+		"search_query": search_query,
+		"waterfall_id": str(uuid.uuid4()),
+	}
 
-    body = dict(BODY_BASE)
-    body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
-    body["doc_id"] = DOC_ID_SEARCH
+	body = dict(BODY_BASE)
+	body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
+	body["doc_id"] = DOC_ID_SEARCH
 
-    headers = dict(HEADERS_BASE)
+	headers = dict(HEADERS_BASE)
 
-    return _post(headers, body)
+	return _post(headers, body)
 
 def run_once(pnumb):
-    #print("fetching challenge...")
-    chal = fetch_challenge()
-    #print(f"base:    {chal['base']}")
-    #print(f"mac:     {chal['mac']}")
-    #print(f"expires: {chal['expires_at'] - int(time.time())}s from now")
+	#print("fetching challenge...")
+	chal = fetch_challenge()
+	#print(f"base:	{chal['base']}")
+	#print(f"mac:	 {chal['mac']}")
+	#print(f"expires: {chal['expires_at'] - int(time.time())}s from now")
 
-    #print("solving pow...")
-    t0 = time.perf_counter()
-    solution = solve_lox_pow(chal["base"], chal["modulus"], chal["iterations"])
-    #print(f"    solved in {(time.perf_counter() - t0) * 1000:.1f} ms")
+	#print("solving pow...")
+	t0 = time.perf_counter()
+	solution = solve_lox_pow(chal["base"], chal["modulus"], chal["iterations"])
+	#print(f"	solved in {(time.perf_counter() - t0) * 1000:.1f} ms")
 
-    #print("submitting...")
-    return submit(chal, solution, pnumb)
+	#print("submitting...")
+	return submit(chal, solution, pnumb)
 
 def runit(pnumb):
 	resp = run_once(pnumb)

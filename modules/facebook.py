@@ -22,24 +22,24 @@ user_agents = [	("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 TOKEN_PATTERNS = {"lsd": [r'"LSD",\[\],\{"token":"([^"]+)"']}
 
 def extract_all(html: str) -> dict:
-    tokens = {}
-    for name, patterns in TOKEN_PATTERNS.items():
-        val = ""
-        for p in patterns:
-            m = re.search(p, html)
-            if m:
-                val = m.group(1)
-                break
-        tokens[name] = val
-    return tokens
+	tokens = {}
+	for name, patterns in TOKEN_PATTERNS.items():
+		val = ""
+		for p in patterns:
+			m = re.search(p, html)
+			if m:
+				val = m.group(1)
+				break
+		tokens[name] = val
+	return tokens
 
 def fetch(session, url):
-    try:
-        r = session.get(url, timeout=20)
-    except Exception as e:
-        return None, f"error: {e}"
-    body = re.search(r"<body[^>]*>", r.text)
-    return extract_all(r.text)
+	try:
+		r = session.get(url, timeout=20)
+	except Exception as e:
+		return None, f"error: {e}"
+	body = re.search(r"<body[^>]*>", r.text)
+	return extract_all(r.text)
 
 tempsession = crequests.Session(impersonate="chrome")
 temp = fetch(tempsession, FBURL)
@@ -49,53 +49,53 @@ GRAPHQL_URL = "https://www.facebook.com/api/graphql/"
 LSD = temp["lsd"]
 
 #COOKIES = {
-    #"datr": "",
-    #"sb":   "",
-    #"wd":   ""
+	#"datr": "",
+	#"sb":   "",
+	#"wd":   ""
 #}
 
 DOC_ID_SEARCH = "29171984492451196"
 
 HEADERS_BASE = {
-    "user-agent": random.choice(user_agents),
-    "X-FB-LSD": LSD,
+	"user-agent": random.choice(user_agents),
+	"X-FB-LSD": LSD,
 }
 
 BODY_BASE = {
-    "lsd": LSD,
-    "doc_id": DOC_ID_SEARCH,
+	"lsd": LSD,
+	"doc_id": DOC_ID_SEARCH,
 }
 
 def _post(headers, body):
-    r = crequests.post(GRAPHQL_URL, headers=headers, data=body, impersonate="chrome", timeout=15)
-    r.raise_for_status()
-    return r.json()
+	r = crequests.post(GRAPHQL_URL, headers=headers, data=body, impersonate="chrome", timeout=15)
+	r.raise_for_status()
+	return r.json()
 
 def _is_rate_limited(data):
-    for err in data.get("errors", []) or []:
-        if err.get("code") == 1675004:
-            return True
-    return False
+	for err in data.get("errors", []) or []:
+		if err.get("code") == 1675004:
+			return True
+	return False
 
 def submit(search_query): # CAAFBAccountSearchViewQuery
-    params = {
-        #"event_request_id":             str(uuid.uuid4()),
-	"context":			"recover",
-	"friend_name":			"",
-        "search_query":                 search_query,
-        #"waterfall_id":                 str(uuid.uuid4()),
-    }
+	params = {
+		#"event_request_id": str(uuid.uuid4()),
+		"context": "recover",
+		"friend_name": "",
+		"search_query": search_query,
+		#"waterfall_id": str(uuid.uuid4()),
+	}
 
-    body = dict(BODY_BASE)
-    body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
-    body["doc_id"] = DOC_ID_SEARCH
+	body = dict(BODY_BASE)
+	body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
+	body["doc_id"] = DOC_ID_SEARCH
 
-    headers = dict(HEADERS_BASE)
+	headers = dict(HEADERS_BASE)
 
-    return _post(headers, body)
+	return _post(headers, body)
 
 def run_once(pnumb):
-    return submit(pnumb)
+	return submit(pnumb)
 
 def runit(pnumb):
 	resp = run_once(pnumb)
