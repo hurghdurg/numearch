@@ -16,30 +16,30 @@ ua = random.choice(user_agents)
 securlheaders = {"User-Agent": ua,
 		"Accept": "application/json",
 		"Content-Type": "application/json; charset=UTF-8",
-		#"Origin": "https://login.live.com",
-		#"Referer": "https://login.live.com/",
-		#"Sec-Fetch-Dest": "empty",
-		#"Sec-Fetch-Mode": "cors",
-		#"Sec-Fetch-Site": "same-origin",
-		#"Priority": "u=0",
-		#"Te": "trailers"
+		"Origin": "https://login.live.com",
+		"Referer": "https://login.live.com/",
+		"Sec-Fetch-Dest": "empty",
+		"Sec-Fetch-Mode": "cors",
+		"Sec-Fetch-Site": "same-origin",
+		"Priority": "u=0",
+		"Te": "trailers"
 }
 
 securlbody = {"checkPhones": True,
-		#"country": "",
-		#"federationFlags": "3",
-		#"forceotclogin": False,
-		#"otclogindisallowed": False,
-		#"originalRequest": "",
+		"country": "",
+		"federationFlags": "3",
+		"forceotclogin": False,
+		"otclogindisallowed": False,
+		"originalRequest": "",
 		"isCookieBannerShown": False,
-		#"isFidoSupported": True,
-		#"isOtherIdpSupported": False,
-		#"isRemoteNGCSupported": True,
+		"isFidoSupported": True,
+		"isOtherIdpSupported": False,
+		"isRemoteNGCSupported": True,
 		"isSignup": False,
-		#"isExternalFederationDisallowed": False,
-		#"isFederationDisabled": False,
-		#"isReactLoginRequest": True,
-		#"isRemoteConnectSupported": False,
+		"isExternalFederationDisallowed": False,
+		"isFederationDisabled": False,
+		"isReactLoginRequest": True,
+		"isRemoteConnectSupported": False,
 }
 
 def stage1login():
@@ -58,8 +58,8 @@ def stage1login():
 	if flowToken is None:
 		raise RuntimeError("couldn't find flowtoken?")
 
-	#print(urlDfpt)
-	#print(urlCredentialType)
+	print(urlDfpt)
+	print(urlCredentialType)
 	#print(flowToken)
 	return r.cookies.get_dict(), urlDfpt, urlCredentialType, flowToken
 
@@ -81,14 +81,15 @@ def runit(phonenumber):
 
 	cookies["ChainedAuthProbe"] = "1:R"
 
-	#print(f"url: {urlCredentialType}")
-	#print(f"cookies: {cookies}")
-	#print(f"headers: {securlheaders}")
-	#print(f"data: {securlbody}")
+	print(f"url: {urlCredentialType}")
+	print(f"cookies: {cookies}")
+	print(f"headers: {securlheaders}")
+	print(f"data: {securlbody}")
 
 	r = requests.post(urlCredentialType, cookies=cookies, headers=securlheaders, json=securlbody)
 
 	data = r.json()
+	print(data)
 	ifexists = data["IfExistsResult"]
 
 	if ifexists in (0, 5, 6):

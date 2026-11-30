@@ -37,6 +37,9 @@ if args.number is not None:
 	print(f"Carrier: {carrier}")
 	print(f"Number type: {number_type}\n ")
 
+	if is_valid is False:
+		raise RuntimeError("Invalid phone number")
+
 	results = {"number_info":
 			{
 			"valid": is_valid,
