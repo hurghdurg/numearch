@@ -58,8 +58,8 @@ def stage1login():
 	if flowToken is None:
 		raise RuntimeError("couldn't find flowtoken?")
 
-	print(urlDfpt)
-	print(urlCredentialType)
+	#print(urlDfpt)
+	#print(urlCredentialType)
 	#print(flowToken)
 	return r.cookies.get_dict(), urlDfpt, urlCredentialType, flowToken
 
@@ -81,15 +81,15 @@ def runit(phonenumber):
 
 	cookies["ChainedAuthProbe"] = "1:R"
 
-	print(f"url: {urlCredentialType}")
-	print(f"cookies: {cookies}")
-	print(f"headers: {securlheaders}")
-	print(f"data: {securlbody}")
+	#print(f"url: {urlCredentialType}")
+	#print(f"cookies: {cookies}")
+	#print(f"headers: {securlheaders}")
+	#print(f"data: {securlbody}")
 
 	r = requests.post(urlCredentialType, cookies=cookies, headers=securlheaders, json=securlbody)
 
 	data = r.json()
-	print(data)
+	#print(data)
 	ifexists = data["IfExistsResult"]
 
 	if ifexists in (0, 5, 6):
