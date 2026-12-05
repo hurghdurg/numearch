@@ -10,8 +10,9 @@ from phonenumbers import carrier, geocoder, timezone
 
 loaded_modules = []
 
-for loader, mname, is_pkg in pkgutil.iter_modules(modules.__path__):
-	module = importlib.import_module(f"modules.{mname}")
+for loader, mname, is_pkg in pkgutil.walk_packages(modules.__path__, prefix="modules."):
+	if is_pkg: continue
+	module = importlib.import_module(mname)
 	loaded_modules.append(module)
 
 print("- numearch - phone number search -")

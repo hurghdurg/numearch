@@ -66,6 +66,17 @@ BODY_BASE = {
 	"doc_id": DOC_ID_SEARCH,
 }
 
+def solve_lox_pow(base_hex, modulus_hex, iterations):
+        b = int(base_hex, 16)
+        n = int(modulus_hex, 16)
+        if not (1 <= iterations <= 3_100_000):
+                raise ValueError(f"Invalid timelock iteration count: {iterations}")
+        if n % 2 == 0:
+                raise ValueError("Modulus is even - invalid challenge")
+        if b >= n:
+                raise ValueError("base >= modulus - invalid challenge")
+        return format(pow(b, 1 << iterations, n), "x")
+
 def _post(headers, body):
 	r = crequests.post(GRAPHQL_URL, headers=headers, data=body, impersonate="chrome", timeout=15)
 	r.raise_for_status()
@@ -77,25 +88,74 @@ def _is_rate_limited(data):
 			return True
 	return False
 
-def submit(search_query): # CAAFBAccountSearchViewQuery
-	params = {
-		#"event_request_id": str(uuid.uuid4()),
-		"context": "recover",
-		"friend_name": "",
-		"search_query": search_query,
-		#"waterfall_id": str(uuid.uuid4()),
-	}
+def fetch_challenge():
+        body = dict(BODY_BASE)
+#        body["doc_id"] = DOC_ID_CHALLENGE
 
-	body = dict(BODY_BASE)
-	body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
-	body["doc_id"] = DOC_ID_SEARCH
+        headers = dict(HEADERS_BASE)
 
-	headers = dict(HEADERS_BASE)
+        data = _post(headers, body)
+        if _is_rate_limited(data):
+                raise RuntimeError("rate_limited")
+        if "errors" in data:
+                raise RuntimeError(f"Challenge query failed: {data['errors']}")
+        return data["data"]["caa_account_recovery_content"]["lox_pow_challenge"]
 
-	return _post(headers, body)
+
+def submit(challenge, solution, search_query): # CAAFBAccountSearchViewQuery
+	if challenge != 0:
+		params = {
+			#"event_request_id": str(uuid.uuid4()),
+			"context": "recover",
+			"friend_name": "",
+			"lox_pow_mac": challenge["mac"],
+	                "lox_pow_solution": solution,
+	                "lox_pow_token": challenge["token"],
+			"search_query": search_query,
+			#"waterfall_id": str(uuid.uuid4()),
+		}
+
+		body = dict(BODY_BASE)
+		body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
+		body["doc_id"] = DOC_ID_SEARCH
+
+		headers = dict(HEADERS_BASE)
+
+		return _post(headers, body)
+	else:
+		params = {
+			#"event_request_id": str(uuid.uuid4()),
+			"context": "recover",
+			"friend_name": "",
+			#"lox_pow_mac": challenge["mac"],
+			#"lox_pow_solution": solution,
+			#"lox_pow_token": challenge["token"],
+			"search_query": search_query,
+			#"waterfall_id": str(uuid.uuid4()),
+		}
+
+		body = dict(BODY_BASE)
+		body["variables"] = json.dumps({"params": params}, separators=(",", ":"))
+		body["doc_id"] = DOC_ID_SEARCH
+
+		headers = dict(HEADERS_BASE)
+
+		return _post(headers, body)
 
 def run_once(pnumb):
-	return submit(pnumb)
+	test = submit(0, 0, pnumb)
+	#print(test)
+	challenge = test["data"]["caa_ar_fb_account_search"].get("fb_web_ar_lox_pow_challenge")
+	if challenge is not None:
+		base = test["data"]["caa_ar_fb_account_search"]["fb_web_ar_lox_pow_challenge"]["base"]
+		modulus = test["data"]["caa_ar_fb_account_search"]["fb_web_ar_lox_pow_challenge"]["modulus"]
+		iterations = test["data"]["caa_ar_fb_account_search"]["fb_web_ar_lox_pow_challenge"]["iterations"]
+		solution = solve_lox_pow(base, modulus, iterations)
+		result = submit(challenge, solution, pnumb)
+		#print(result)
+		return result
+	else:
+		return result
 
 def runit(pnumb):
 	resp = run_once(pnumb)
