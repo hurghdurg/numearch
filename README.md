@@ -2,5 +2,5 @@
 phone number lookup osint tool
 
 requirements:
-``requests, phonenumbers``
+``curl_cffi requests cryptography phonenumbers xeddsa``
 
