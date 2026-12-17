@@ -35,12 +35,15 @@ anotherhash = base64.b64decode("PkTwKSZqUfAUyR0rPQ8hYJ0wNsQQ3dW1+3SCnyTXIfEAxxS7
 # the salt in the wa-reverse repo was wrong (5 missing chars or something
 # had to pull it myself from the apk with jadx
 
-headers = {"User-Agent": "WhatsApp/2.26.47.78 Android/11 Device/Phone"}
+headers = {"User-Agent": "WhatsApp/2.26.47.78 Android/11 Device/Android-Phone"}
 
 android_id = secrets.token_hex(8)
 
 def base64url(b):
 	return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
+
+def to_url_hex(buffer: bytes) -> str:
+    return "".join(f"%{b:02X}" for b in buffer)
 
 def gen_pubkeyraw(priv):
 	return priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
@@ -57,17 +60,17 @@ def gen_token(logo, cert, phone):
 def priv_raw(priv):
 	return priv.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
 
-id = base64url(secrets.token_bytes(20))
+id = to_url_hex(secrets.token_bytes(20)) #base64url(secrets.token_bytes(20))
 fdid = str(uuid.uuid4())
 expid = base64url(uuid.uuid3(uuid.NAMESPACE_DNS, android_id).bytes)
 
-#backup_token = secrets.token_bytes(20)
-#aid = base64.b64encode(hashlib.sha256(android_id.encode()).digest()).decode()
-#access_session_id = base64url(uuid.uuid4().bytes)
+backup_token = to_url_hex(secrets.token_bytes(20))
+aid = base64.b64encode(hashlib.sha256(android_id.encode()).digest()).decode()
+access_session_id = base64url(uuid.uuid4().bytes)
 
 identity_priv_bytes = priv_raw(X25519PrivateKey.generate())
 
-e_regid = base64url(struct.pack('>I', secrets.randbelow(2147483646) + 1))
+e_regid = base64url(struct.pack('>I', secrets.randbelow(0x3FFF) + 1)) #secrets.randbelow(2147483646) + 1))
 e_keytype = "BQ"
 e_ident = base64url(gen_pubkeyraw(X25519PrivateKey.from_private_bytes(identity_priv_bytes)))
 
@@ -88,7 +91,7 @@ authkey = base64url(gen_pubkeyraw(X25519PrivateKey.generate()))
 lg = "en" # language
 lc = "US" # locale
 
-#offline_ab_exposure = ""
+offline_ab_exposure = ""
 
 # maybe all of the following is unneeded and boilerplate
 
@@ -126,6 +129,17 @@ def sendrequest(cc, var_in, token):
 		"lc": lc,
 		"id": id,
 		"token": token,
+#		"backup_token": backup_token,
+#		"access_session_id": access_session_id,
+#		"mistyped": mistyped,
+#		"offline_ab_exposure": offline_ab_exposure,
+#		"fdid": fdid,
+#		"expid": expid,
+#		"network_radio_type": network_radio_type,
+#		"simnum": simnum,
+#		"hasinrc": hasinrc,
+#		"pid": pid,
+#		"rc": rc,
 		"e_ident": e_ident,
 		"e_regid": e_regid,
 		"e_keytype": e_keytype,
@@ -157,6 +171,7 @@ def runit(pnumb):
 
 	resp = sendrequest(cc, phone, token)
 	respdata = resp.json()
+	#print(respdata)
 	profile = []
 	accountexists = False
 

@@ -90,12 +90,15 @@ def runit(phonenumber):
 
 	data = r.json()
 	#print(data)
-	ifexists = data["IfExistsResult"]
+
+	ifexists = data["IfExistsResult"] if "IfExistsResults" in data else None
 	profile = []
 
 	if ifexists in (0, 5, 6):
 		accountexists = True
 		profile = data
 	if ifexists == 1:
+		accountexists = False
+	else:
 		accountexists = False
 	return accountexists, profile
